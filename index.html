@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>中澳大宗海运 · 业务员智能报价中台</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --rose: #dc2626;
+      --rose-bg: #fef2f2;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Login Gate */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0b1f4b 0%, #1d4ed8 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+    .gate-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .gate-badge {
+      display: inline-block;
+      background: var(--blue-bg);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .gate-card h1 { font-size: 20px; margin-bottom: 6px; color: var(--text); }
+    .gate-card p { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .gate-input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 18px;
+      letter-spacing: 6px;
+      text-align: center;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .gate-input:focus { border-color: var(--primary); }
+    .gate-error { color: var(--rose); font-size: 12px; min-height: 18px; margin-bottom: 8px; }
+
+    /* Top Nav */
+    .topbar {
+      background: linear-gradient(135deg, #0b1f4b 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(11, 31, 75, 0.18);
+    }
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: rgba(255,255,255,0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand span { font-size: 11px; color: #bfdbfe; display: block; }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-tab {
+      background: rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-tab.active { background: #ffffff; color: var(--primary-dark); }
+    .nav-tab:hover:not(.active) { background: rgba(255,255,255,0.22); }
+
+    /* Container */
+    .container {
+      max-width: 1240px;
+      margin: 18px auto 40px;
+      padding: 0 16px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Grid Layout */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title .step-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      background: var(--blue-bg);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      margin-right: 6px;
+    }
+
+    /* Quick Chips */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--primary); background: var(--blue-bg); }
+    .chip.hot { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+
+    /* Form Controls */
+    .form-group { margin-bottom: 12px; position: relative; }
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+    .sub-hint { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* Search Dropdown */
+    .search-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1.5px solid var(--primary);
+      border-radius: 10px;
+      max-height: 280px;
+      overflow-y: auto;
+      z-index: 50;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+      display: none;
+      margin-top: 4px;
+    }
+    .search-dropdown.open { display: block; }
+    .search-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-item:hover { background: #f8fafc; }
+    .search-item-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .search-item-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-emerald { background: var(--emerald-bg); color: var(--emerald); }
+    .badge-blue { background: var(--blue-bg); color: var(--blue); }
+    .badge-rose { background: var(--rose-bg); color: var(--rose); }
+    .badge-slate { background: #e2e8f0; color: #334155; }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); }
+
+    /* Selected Cargo Banner */
+    .cargo-banner {
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .cargo-banner.tier-1 { background: var(--emerald-bg); border-color: #a7f3d0; }
+    .cargo-banner.tier-2 { background: var(--blue-bg); border-color: #bfdbfe; }
+    .cargo-banner.tier-3 { background: var(--rose-bg); border-color: #fecaca; }
+    .cargo-banner.tier-0 { background: #1e293b; color: #ffffff; border-color: #0f172a; }
+
+    /* Segmented Toggle */
+    .seg-toggle {
+      display: inline-flex;
+      background: #e2e8f0;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+    .seg-btn.active { background: #ffffff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--emerald); color: #ffffff; }
+    .btn-success:hover { background: #047857; }
+    .btn-outline { background: #ffffff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-danger-ghost { background: transparent; color: var(--rose); padding: 4px 8px; font-size: 12px; }
+    .btn-full { width: 100%; }
+
+    /* Mixed Load List */
+    .item-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .item-row {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    /* Result Panel (Sticky) */
+    .result-sticky { position: sticky; top: 78px; }
+    .quote-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .quote-hero-label { font-size: 12px; color: #bfdbfe; display: flex; justify-content: space-between; }
+    .quote-hero-price { font-size: 34px; font-weight: 800; margin: 4px 0; letter-spacing: -0.5px; }
+    .quote-hero-sub { font-size: 12.5px; color: #dbeafe; display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .breakdown-row strong { color: var(--text); }
+    .breakdown-row.highlight { color: var(--primary); font-weight: 700; }
+
+    .callout {
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .callout-emerald { background: var(--emerald-bg); border: 1px solid #a7f3d0; color: #065f46; }
+    .callout-amber { background: var(--amber-bg); border: 1px solid #fde68a; color: #92400e; }
+    .callout-rose { background: var(--rose-bg); border: 1px solid #fecaca; color: #991b1b; }
+
+    /* Script Box */
+    .script-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      color: #1e293b;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      line-height: 1.55;
+    }
+
+    /* Internal Profit Box */
+    .profit-box {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fafc;
+      margin-top: 12px;
+    }
+    .profit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .profit-stat {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .profit-stat span { display: block; font-size: 11px; color: var(--muted); }
+    .profit-stat strong { font-size: 15px; color: var(--emerald); }
+
+    /* Tables */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th {
+      background: #0f172a;
+      color: #ffffff;
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 600;
+    }
+    .data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .data-table tr:hover td { background: #f8fafc; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      opacity: 0;
+      transition: all 0.25s;
+      z-index: 9999;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: 16px; height: 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- Team Access Gate -->
+  <div id="gateOverlay" class="gate-overlay">
+    <div class="gate-card">
+      <div class="gate-badge">内部专用 · 业务员报价中台</div>
+      <h1>中澳大宗海运报价系统</h1>
+      <p>广东中山仓直发 · 悉尼/墨尔本双仓<br/>请输入团队访问口令（默认：8888）</p>
+      <input id="gatePinInput" class="gate-input" type="password" inputmode="numeric" maxlength="10" placeholder="••••" />
+      <div id="gateError" class="gate-error"></div>
+      <button id="gateSubmitBtn" class="btn btn-primary btn-full">进入报价中台</button>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">🚢</div>
+        <div>
+          <h1>中澳大宗海运 · 智能报价中台</h1>
+          <span>中山仓直发 · 1方起运（限重500KG）· 查扣退运费+赔3倍</span>
+        </div>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="calc">🧮 智能报价器</button>
+        <button class="nav-tab" data-tab="catalog">📦 全品类查价库</button>
+        <button class="nav-tab" data-tab="history">🗂️ 历史报价记录</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================= TAB 1: 智能报价器 ================= -->
+    <section id="tab-calc" class="tab-panel active">
+      <div class="workspace-grid">
+
+        <!-- Left Column: Inputs -->
+        <div>
+          <!-- Step 1: Cargo Match -->
+          <div class="card">
+            <div class="card-title">
+              <div><span class="step-pill">1</span>搜索匹配后台货物（自动定档 + 估算密度）</div>
+              <button id="resetFormBtn" class="btn btn-outline" style="padding:5px 10px;font-size:12px;">重置</button>
+            </div>
+
+            <div class="chip-row" id="quickChips"></div>
+
+            <div class="form-group">
+              <label>输入货物品名关键词 <span class="sub-hint">（如：大米、火腿肠、椰汁、捏捏、瓷砖、化妆品、二手设备）</span></label>
+              <input id="cargoSearch" type="text" placeholder="输入品名自动匹配档位与经验密度..." autocomplete="off" />
+              <div id="searchDropdown" class="search-dropdown"></div>
+            </div>
+
+            <div id="selectedCargoBanner" class="cargo-banner" style="display:none;"></div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label>自定义品名 / 备注 <span class="sub-hint">（会写入客户报价话术）</span></label>
+                <input id="customItemName" type="text" placeholder="如：五常大米" />
+              </div>
+              <div class="form-group">
+                <label>价格档位 <span class="sub-hint">（匹配后自动选中，也可手调）</span></label>
+                <select id="tierSelect">
+                  <option value="1">第一档 · 普货大宗（1,600 元/方）</option>
+                  <option value="2">第二档 · 普通敏感（2,200 元/方）</option>
+                  <option value="3" selected>第三档 · 高敏/特敏（3,000 元/方）</option>
+                  <option value="0">🚫 绝对禁运红线（不接）</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Weight & Dimensions -->
+          <div class="card">
+            <div class="card-title">
+              <div><span class="step-pill">2</span>输入重量、件数或尺寸（客户给啥填啥）</div>
+              <div class="seg-toggle" id="weightUnitToggle">
+                <button type="button" class="seg-btn active" data-unit="kg">公斤 (KG)</button>
+                <button type="button" class="seg-btn" data-unit="jin">斤 (÷2=KG)</button>
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label>单件重量 (<span class="unit-label">KG</span>) <span class="sub-hint">选填</span></label>
+                <input id="unitWeight" type="number" min="0" step="any" placeholder="例：1" />
+              </div>
+              <div class="form-group">
+                <label>件数 / 袋数 / 箱数 <span class="sub-hint">选填</span></label>
+                <input id="itemCount" type="number" min="1" step="1" placeholder="例：1000" />
+              </div>
+              <div class="form-group">
+                <label>总重量 (<span class="unit-label">KG</span>) <span class="sub-hint">自动算/直填</span></label>
+                <input id="totalWeight" type="number" min="0" step="any" placeholder="例：1000" />
+              </div>
+            </div>
+
+            <div style="border-top:1px dashed var(--border);margin:10px 0 12px;padding-top:10px;">
+              <label style="margin-bottom:8px;">
+                包装尺寸或体积 <span class="sub-hint">（客户不知道尺寸可留空！系统自动按【经验密度】反推体积）</span>
+              </label>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label>单件长 (cm)</label>
+                  <input id="dimL" type="number" min="0" step="any" placeholder="选填" />
+                </div>
+                <div class="form-group">
+                  <label>单件宽 (cm)</label>
+                  <input id="dimW" type="number" min="0" step="any" placeholder="选填" />
+                </div>
+                <div class="form-group">
+                  <label>单件高 (cm)</label>
+                  <input id="dimH" type="number" min="0" step="any" placeholder="选填" />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>已知总体积 (立方 / 方) <span class="sub-hint">有实测方数可直接填</span></label>
+                  <input id="manualCbm" type="number" min="0" step="any" placeholder="留空则按经验密度自动估算" />
+                </div>
+                <div class="form-group">
+                  <label>品类经验密度 (KG/方) <span class="sub-hint">用于无尺寸时反推体积</span></label>
+                  <input id="densityInput" type="number" min="50" max="2000" step="10" value="700" />
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button id="addToListBtn" type="button" class="btn btn-outline">+ 加入本票混装清单（多品名报价用）</button>
+              <span class="sub-hint">单品名无需点击，右侧已实时出价</span>
+            </div>
+
+            <div id="mixedListContainer" style="display:none;margin-top:12px;">
+              <div style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:4px;">📋 本票已添加混装货品（按最高敏感档计价）：</div>
+              <div id="mixedList" class="item-list"></div>
+            </div>
+          </div>
+
+          <!-- Step 3: Destination & Add-ons -->
+          <div class="card">
+            <div class="card-title">
+              <div><span class="step-pill">3</span>澳洲目的地与附加项</div>
+            </div>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label>目标地址邮编 <span class="sub-hint">（4位澳洲邮编，自动识别城市）</span></label>
+                <input id="destPostcode" type="text" inputmode="numeric" maxlength="4" placeholder="例：3010 / 2000 / 4000" />
+                <div id="postcodeHint" style="font-size:11.5px;margin-top:4px;min-height:16px;color:var(--muted);"></div>
+              </div>
+              <div class="form-group">
+                <label>澳洲收货城市 <span class="sub-hint">（输入邮编自动匹配）</span></label>
+                <select id="destCity">
+                  <option value="sydney">悉尼（市区30km内免费派送 / 自提）</option>
+                  <option value="melbourne">墨尔本（市区30km内免费派送 / 自提）</option>
+                  <option value="brisbane">布里斯班（悉尼仓自提 / 代叫卡车实报实销）</option>
+                  <option value="adelaide">阿德莱德（墨尔本仓自提 / 代叫卡车实报实销）</option>
+                  <option value="perth">珀斯（墨尔本仓自提 / 代叫卡车实报实销）</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>客户称呼 / 备注 <span class="sub-hint">（保存记录用，选填）</span></label>
+                <input id="customerNote" type="text" placeholder="例：墨尔本张老板华超" />
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:4px;">
+              <div class="form-group">
+                <label class="checkbox-row">
+                  <input id="tailgateCheck" type="checkbox" />
+                  私人住宅无叉车（尾板卸货 550元/托）
+                </label>
+                <input id="tailgatePallets" type="number" min="1" step="1" value="1" style="margin-top:6px;display:none;" placeholder="托盘数" />
+              </div>
+              <div class="form-group">
+                <label class="checkbox-row">
+                  <input id="overLengthCheck" type="checkbox" />
+                  单边超过 3 米（加收 30% 超规格装卸费）
+                </label>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="checkbox-row">
+                  <input id="insuranceCheck" type="checkbox" />
+                  高货值单独全额保价（选填）
+                </label>
+                <div id="insuranceFields" class="grid-2" style="margin-top:6px;display:none;">
+                  <input id="declaredValue" type="number" min="0" step="100" placeholder="申报货值(元)" />
+                  <select id="insuranceRate">
+                    <option value="0.03">3% 保价费</option>
+                    <option value="0.04">4% 保价费</option>
+                    <option value="0.05">5% 保价费</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Live Quote Result -->
+        <div class="result-sticky">
+          <div class="card">
+            <div class="quote-hero">
+              <div class="quote-hero-label">
+                <span id="resTierLabel">第三档 · 高敏/特敏（3,000元/方）</span>
+                <span id="resEstimateTag">估价</span>
+              </div>
+              <div class="quote-hero-price" id="resTotalPrice">¥0</div>
+              <div class="quote-hero-sub">
+                <span>计费方数：<strong id="resBillingCbm">0.00 方</strong></span>
+                <span>折合：<strong id="resPerKg">- 元/KG</strong></span>
+                <span>（<strong id="resPerJin">- 元/斤</strong>）</span>
+              </div>
+            </div>
+
+            <div id="prohibitedAlert" class="callout callout-rose" style="display:none;">
+              🚫 <strong>绝对禁运红线！</strong> 该品名属于烟酒或中国法律明令禁止出口物品，严禁报价或承接！
+            </div>
+
+            <div class="breakdown-list" id="breakdownList"></div>
+
+            <div id="freeAllowanceCallout" class="callout callout-emerald" style="display:none;"></div>
+            <div id="interstateCallout" class="callout callout-amber" style="display:none;"></div>
+
+            <label style="margin-bottom:6px;">💬 一键复制发给客户的微信报价话术：</label>
+            <div id="wechatScript" class="script-box"></div>
+
+            <div class="grid-2">
+              <button id="copyScriptBtn" class="btn btn-primary btn-full">📋 一键复制微信话术</button>
+              <button id="saveHistoryBtn" class="btn btn-success btn-full">💾 保存报价记录</button>
+            </div>
+
+            <!-- Collapsible Internal Profit View -->
+            <div class="profit-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:12.5px;font-weight:700;color:#475569;">🔒 内部成本与毛利透视（发客户截屏请保持隐藏）</span>
+                <button id="toggleProfitBtn" class="btn btn-outline" style="padding:4px 10px;font-size:11.5px;">显示利润</button>
+              </div>
+              <div id="profitContent" style="display:none;">
+                <div class="profit-grid">
+                  <div class="profit-stat">
+                    <span>拿货底价成本</span>
+                    <strong id="profCost" style="color:#475569;">¥0</strong>
+                  </div>
+                  <div class="profit-stat">
+                    <span>本单预估毛利</span>
+                    <strong id="profGross">¥0</strong>
+                  </div>
+                  <div class="profit-stat">
+                    <span>毛利率</span>
+                    <strong id="profMargin" style="color:#1d4ed8;">0%</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: 全品类查价库 ================= -->
+    <section id="tab-catalog" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <div>📦 全品类货物分级与经验密度总表（点击任意一行可直接带入计算器）</div>
+          <button id="openAddCargoBtn" class="btn btn-primary" style="padding:7px 12px;font-size:12.5px;">+ 新增自定义品类</button>
+        </div>
+
+        <div id="addCargoForm" style="display:none;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
+          <div style="font-size:13px;font-weight:700;margin-bottom:10px;">新增自定义货物（保存在本地浏览器，随时可搜索匹配）</div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>货物名称</label>
+              <input id="newCargoName" type="text" placeholder="例：奶茶珍珠原料" />
+            </div>
+            <div class="form-group">
+              <label>所属档位</label>
+              <select id="newCargoTier">
+                <option value="1">第一档 · 普货（1,600元/方）</option>
+                <option value="2">第二档 · 普通敏感（2,200元/方）</option>
+                <option value="3">第三档 · 高敏/特敏（3,000元/方）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>经验密度 (KG/方)</label>
+              <input id="newCargoDensity" type="number" value="300" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>搜索关键词（逗号分隔）</label>
+              <input id="newCargoKeywords" type="text" placeholder="奶茶,珍珠,芋圆,原料" />
+            </div>
+            <div class="form-group">
+              <label>备注说明</label>
+              <input id="newCargoNote" type="text" placeholder="例：商超餐饮常用原料" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="saveNewCargoBtn" class="btn btn-success">确认添加</button>
+            <button id="cancelNewCargoBtn" class="btn btn-outline">取消</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:12px;">
+          <input id="catalogFilterSearch" type="text" placeholder="🔍 搜索任意品名、关键词..." />
+          <select id="catalogFilterTier">
+            <option value="all">全部档位</option>
+            <option value="1">第一档 · 普通货大宗（1,600 元/方）</option>
+            <option value="2">第二档 · 普通敏感货（2,200 元/方）</option>
+            <option value="3">第三档 · 高敏/特敏（3,000 元/方）</option>
+            <option value="0">🚫 绝对禁运红线</option>
+          </select>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:22%;">货物名称</th>
+                <th style="width:16%;">档位 / 单价</th>
+                <th style="width:14%;">经验密度</th>
+                <th style="width:36%;">备注与清关提示</th>
+                <th style="width:12%;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="catalogTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: 历史报价记录 ================= -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <div>🗂️ 业务员历史报价记录</div>
+          <button id="clearHistoryBtn" class="btn btn-outline" style="padding:6px 12px;font-size:12px;color:var(--rose);">清空记录</button>
+        </div>
+        <div id="historyEmpty" style="text-align:center;padding:40px 10px;color:var(--muted);font-size:13.5px;">
+          暂无报价记录。在「智能报价器」中点击「保存报价记录」即可留档追踪客户。
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="historyTable" style="display:none;">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>客户 / 备注</th>
+                <th>品名与明细</th>
+                <th>计费方数 / 总重</th>
+                <th>报价总额</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./catalog-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
