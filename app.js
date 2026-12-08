@@ -73,16 +73,16 @@
   // ==================== 3. Quick Chips & Cargo Search ====================
   const QUICK_PICKS = [
     { label: "🍚 大米", id: "t3-01", hot: true },
-    { label: "🌭 火腿肠", id: "t3-03", hot: true },
-    { label: "🍗 凤爪/卤味", id: "t3-04", hot: true },
-    { label: "🥥 椰汁/饮料", id: "t2-01", hot: false },
-    { label: "🧸 捏捏玩具", id: "t2-09", hot: false },
-    { label: "🪑 实木家具", id: "t2-03", hot: false },
-    { label: "🧱 瓷砖/岩板", id: "t1-02", hot: false },
-    { label: "💄 化妆品", id: "t3-18", hot: true },
-    { label: "⚙️ 二手设备", id: "t3-20", hot: true },
-    { label: "🍶 料酒", id: "t3-13", hot: true },
-    { label: "📦 餐盒/纸盒", id: "t1-05", hot: false }
+    { label: "🌭 火腿肠", id: "t3-04", hot: true },
+    { label: "🍗 凤爪/卤味", id: "t3-05", hot: true },
+    { label: "🥥 椰汁/饮料", id: "t2-11", hot: false },
+    { label: "🧸 捏捏玩具", id: "t2-14", hot: false },
+    { label: "🪑 实木家具", id: "t2-01", hot: false },
+    { label: "🧱 瓷砖/岩板", id: "t1-03", hot: false },
+    { label: "💄 化妆品", id: "t3-30", hot: true },
+    { label: "⚙️ 二手设备", id: "t3-34", hot: true },
+    { label: "🍶 料酒", id: "t3-20", hot: true },
+    { label: "📦 餐盒/纸盒", id: "t1-11", hot: false }
   ];
 
   function initQuickChips() {
@@ -126,19 +126,31 @@
 
     const renderDropdown = (query) => {
       const q = (query || "").trim().toLowerCase();
-      const matches = getAllCargo().filter((c) => {
-        if (!q) return true;
-        return (
-          c.name.toLowerCase().includes(q) ||
-          c.category.toLowerCase().includes(q) ||
-          (c.keywords || "").toLowerCase().includes(q)
-        );
-      });
+      const terms = q.split(/\s+/).filter(Boolean);
+      const matches = getAllCargo()
+        .map((c) => {
+          if (!terms.length) return { item: c, score: 1 };
+          const nameL = c.name.toLowerCase();
+          const kwL = (c.keywords || "").toLowerCase();
+          const catL = c.category.toLowerCase();
+          const noteL = (c.note || "").toLowerCase();
+          const haystack = `${nameL} ${kwL} ${catL} ${noteL}`;
+          if (!terms.every((t) => haystack.includes(t))) return null;
+          let score = 1;
+          if (nameL.includes(q)) score += 10;
+          if (kwL.split(",").some((k) => k.trim() === q)) score += 20;
+          else if (kwL.includes(q)) score += 6;
+          return { item: c, score };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.item);
+
       if (!matches.length) {
-        dd.innerHTML = `<div class="search-item"><div><div class="search-item-name">未在预设库找到“${query}”</div><div class="search-item-meta">可直接在下方手动选择档位并输入品名与重量</div></div></div>`;
+        dd.innerHTML = `<div class="search-item"><div><div class="search-item-name">未在预设库找到“${query}”</div><div class="search-item-meta">可直接在下方手动选择档位并输入品名与重量，或在「全品类查价库」新增该品类</div></div></div>`;
       } else {
         dd.innerHTML = matches
-          .slice(0, 12)
+          .slice(0, 30)
           .map(
             (c) => `
             <div class="search-item" data-id="${c.id}">
