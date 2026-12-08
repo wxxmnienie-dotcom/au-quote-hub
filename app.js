@@ -735,16 +735,24 @@ ${deliveryLine}
   function renderCatalogTable() {
     const q = $("catalogFilterSearch").value.trim().toLowerCase();
     const tFilter = $("catalogFilterTier").value;
-    const rows = getAllCargo().filter((c) => {
-      if (tFilter !== "all" && String(c.tier) !== tFilter) return false;
-      if (!q) return true;
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.category.toLowerCase().includes(q) ||
-        (c.keywords || "").toLowerCase().includes(q) ||
-        (c.note || "").toLowerCase().includes(q)
-      );
-    });
+    const rows = getAllCargo()
+      .map((c) => {
+        if (tFilter !== "all" && String(c.tier) !== tFilter) return null;
+        if (!q) return { item: c, score: 1 };
+        const nameL = c.name.toLowerCase();
+        const kwL = (c.keywords || "").toLowerCase();
+        const catL = c.category.toLowerCase();
+        const noteL = (c.note || "").toLowerCase();
+        if (!`${nameL} ${kwL} ${catL} ${noteL}`.includes(q)) return null;
+        let score = 1;
+        if (nameL.includes(q)) score += 12;
+        if (kwL.split(",").some((k) => k.trim() === q)) score += 25;
+        else if (kwL.includes(q)) score += 6;
+        return { item: c, score };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.item);
 
     $("catalogTableBody").innerHTML = rows
       .map(
